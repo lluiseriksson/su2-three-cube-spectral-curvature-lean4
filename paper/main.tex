@@ -1,0 +1,718 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\emergencystretch=2em
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\newtheorem{conjecture}[proposition]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\Tr}{\operatorname{tr}}
+\renewcommand{\Re}{\operatorname{Re}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\Sf}{S_{\mathrm f}}
+\newcommand{\Sh}{S_{\mathrm h}}
+\newcommand{\Rrect}{R_{\mathrm{rect}}}
+\newcommand{\Rchair}{R_{\mathrm{chair}}}
+\newcommand{\Rhex}{R_{\mathrm{hex}}}
+\newcommand{\Splaq}{S_{\mathrm{plaq}}}
+\newcommand{\cstar}{c_\ast}
+\def\UrlBreaks{\do\.\do\_\do\,\do\:\do\/\do\-}
+\newcommand{\lean}{\path}
+
+\title{\Large\bfseries Sharp Non-Abelian $\SU(2)$ Three-Cube Spectral-Curvature Inequality,
+Abelian Zero-Monopole Dichotomy, Exact $d$-Dimensional Yang--Mills Equation-of-Motion Deficit,
+and Critical 4D Non-Perturbative Block-Decimation Monotonicity}
+\author{Lluis Eriksson\\[2pt]
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small\texttt{editor@airr.science}\\[2pt]
+\footnotesize Code \& Lean~4 artifacts (MIT, \texttt{v1.0.0}):\\
+\footnotesize\url{https://github.com/lluiseriksson/su2-three-cube-spectral-curvature-lean4}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove five exact results on lattice gauge fields on periodic lattices $(\mathbb Z/L)^d$.
+\textbf{(1)} For every $d\ge 2$, $L\ge 7$ and every $\U(N)$ field, the first two non-trivial
+spectral moments of the covariant adjacency operator decompose exactly as
+$d_4=8\Splaq$ and $(d_6-6(2d-1)d_4)/12=\Rrect+\Rchair+\Rhex$, and
+$\Rrect+\Rchair$ equals an explicit envelope $2d(d-1)^2|\Lambda|(1-m^2)$ minus one half of a sum of squared
+edge defects, one of which is the lattice Yang--Mills equation-of-motion current.
+\textbf{(2)} For every twelve-link $\SU(2)$ unit cube,
+$\Sh\le 2\Sf+2N_0N_1N_2\le 2\Sf+\tfrac{2}{3\sqrt3}\Sf^{3/2}$, where $\Sf,\Sh$ are the six-face and
+four-equator (skew hexagon) actions; both constants are optimal and equality holds along an explicit
+continuous one-parameter family joining the vacuum to a configuration with $(\Sf,\Sh)=(3,8)$ whose four
+equator holonomies are the centre element $-1$. The proof rests on a cyclic quaternion identity and is
+formalised in Lean~4 with Mathlib.
+\textbf{(3)} For $\U(1)$ the excess $\Sh-2\Sf$ is $\le 0$ whenever all face angles satisfy
+$|\theta_F|<\pi/3$, jumps to $+2$ at the monopole threshold $|\theta_F|=\pi/3$, and zero monopole charge alone
+does not suffice: an explicit charge-zero cube has $\Sh-2\Sf=\sqrt6+4\sqrt2-8>0$.
+\textbf{(4)} A spectral envelope defect $D_d$ is non-negative on all $3$D abelian constant-flux fields
+but equals $-448/27$ per site on a $4$D constant $\mathbb Z_2$ flux through two complementary planes.
+\textbf{(5)} Under $2\times 2$ decimation, exact Hilbert--Schmidt sum-of-squares identities give
+$2^{-d}\sum_\sigma S_W(B_\sigma U)\le 2^{1-d}\Rrect(U)\le 2^{4-d}S_W(U)$ deterministically; hence in the critical
+dimension $d=4$, for every translation-invariant probability measure (in particular every finite-volume
+Wilson--Gibbs measure), the expected Wilson action is non-increasing along the decimation tower, with
+optimal constant~$1$.
+All statements are deterministic or expectation inequalities on finite periodic lattices.
+We do \emph{not} construct a continuum limit, prove a mass gap, or verify Osterwalder--Schrader axioms.
+A zero-float verifier (rational and Gaussian-rational arithmetic, exact multiquadratic fields, 55-digit
+interval arithmetic) checks every identity exactly, symbolically where the variables are free, and
+checks every inequality on exact samples. The $\SU(2)$ three-cube theorem, the $\U(1)$ dichotomy, the
+walk census for $d=2,3,4$, the $\SU(2)$ two-line block identity and the polynomial certificates are
+machine-checked in Lean.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+Wilson's lattice gauge theory~\cite{Wilson1974} attaches to each oriented link of $(\mathbb Z/L)^d$ a unitary
+matrix and weights configurations by the plaquette action. Two classical themes motivate this paper. The
+first is the relation between \emph{spectral} data of gauge-covariant operators and \emph{curvature}
+data (Wilson loops): closed-walk expansions of $\Tr A_U^k$ for the covariant adjacency operator $A_U$
+express spectral moments as weighted sums of Wilson loops. The second is the multiscale analysis of
+Ba{\l}aban~\cite{Balaban1985a,Balaban1985b,Balaban1989}, where the distinction between \emph{small} fields
+(all plaquettes close to the identity) and \emph{large} fields and the behaviour of the action under
+block-spin transformations are central; see also Osterwalder--Seiler~\cite{OsterwalderSeiler1978} for
+reflection positivity and L\"uscher~\cite{Luscher1982} for topology of lattice gauge fields.
+
+In earlier work~\cite{EnARR2026} we studied the two-dimensional case: on $(\mathbb Z/L)^2$ with $\SU(2)$
+links, $d_4=8S$ and $d_6=144S+12R$, and a nonlinear spectral obstruction with explicit constants.
+The present paper extends the exact theory to all dimensions and isolates the three-dimensional unit cube
+as the elementary place where non-abelian curvature beats the abelian quadratic bound.
+
+\paragraph{Main results (informal).}
+\begin{itemize}
+\item \textbf{Theorem~\ref{thm:walk}} (all $d\ge2$, $L\ge7$, $\U(N)$): exact walk decomposition of $d_4,d_6$ and an exact
+  equation-of-motion identity for $\Rrect+\Rchair$.
+\item \textbf{Theorem~\ref{thm:cube}} ($\SU(2)$ unit cube): the sharp inequality
+  $\Sh\le2\Sf+2N_0N_1N_2\le2\Sf+\frac{2}{3\sqrt3}\Sf^{3/2}$, saturated along an explicit continuous family.
+\item \textbf{Theorem~\ref{thm:u1}} ($\U(1)$): monopole-threshold dichotomy and an explicit zero-charge counterexample.
+\item \textbf{Theorem~\ref{thm:transition}}: an envelope defect is $\ge0$ for $3$D constant flux and negative for a $4$D constant $\mathbb Z_2$ flux.
+\item \textbf{Theorem~\ref{thm:block}}: exact $2\times2$ decimation identities and expected-action monotonicity in $d=4$.
+\end{itemize}
+Section~\ref{sec:scope} states precisely what is \emph{not} claimed.
+
+\paragraph{Provenance and verification.}
+The paper has four verification layers (Section~\ref{sec:verification}): this manuscript, a zero-float
+exact Python verifier, a \texttt{pytest} suite, and Lean~4 formalisations. Table~\ref{tab:lean} lists the
+correspondence between statements and Lean theorems. Parts not covered by Lean are proved in full in the text
+and are marked ``paper proof'' in the table.
+
+%======================================================================
+\section{Setting and notation}\label{sec:setting}
+%======================================================================
+\paragraph{Groups and norms.}
+For $X,Y\in M_N(\mathbb C)$ put $\ip XY=\frac1N\Re\Tr(XY^*)$ and $\|X\|^2=\ip XX$ (normalised
+Hilbert--Schmidt norm). For $U\in\U(N)$ we have $\|U\|=1$, and
+\begin{equation}\label{eq:cost}
+\cost(U):=1-\tfrac1N\Re\Tr U=\tfrac12\|U-I\|^2,\qquad
+\cost(UV^{-1})=1-\ip UV=\tfrac12\|U-V\|^2 .
+\end{equation}
+The inner product is bi-invariant: $\ip{WU}{WV}=\ip{UW}{VW}=\ip UV$ for unitary $W$. We identify $\SU(2)$ with
+the unit quaternions $\{q\in\mathbb H:|q|=1\}$; then $\ip pq=\Re(p\bar q)$ is the Euclidean inner product
+of $\mathbb R^4$ and $\cost(q)=1-\Re q$. Lean uses exactly this model (\lean{ThreeCube.G}, the unitary elements of $\mathbb H$).
+
+\paragraph{Lattices.}
+$\Lambda=(\mathbb Z/L)^d$, $|\Lambda|=L^d$. A gauge field assigns $U_\mu(x)\in\U(N)$ to the link
+$x\to x+e_\mu$, with $U_{-\mu}(x+e_\mu)=U_\mu(x)^{-1}$. The holonomy of a closed walk is the ordered product
+of its link variables; its cost does not depend on the starting point or on gauge transformations.
+We use the following loops (each counted once):
+\begin{itemize}
+\item plaquettes $p$ (unit squares), $\Splaq=S_W=\sum_p\cost(U_p)$, $c_p:=\frac1N\Re\Tr U_p$, and the mean
+  $m:=1-\Splaq/|P|$ with $|P|=\binom d2|\Lambda|$;
+\item rectangles: $1\times2$ rectangles indexed by base point, plane and long axis; $\Rrect$ is the sum of their costs;
+\item chairs: unions of two plaquettes in different planes sharing exactly one edge; $\Rchair$ is the sum of the
+  costs of their six-link boundaries;
+\item skew hexagons: in each unit $3$-cube, the four six-cycles avoiding a pair of antipodal vertices
+  (``equators''); $\Rhex$ is the sum of their costs.
+\end{itemize}
+Per site there are $\binom d2$ plaquettes, $d(d-1)$ rectangles, $2d(d-1)(d-2)$ chairs and $4\binom d3$
+hexagons.
+
+\paragraph{Spectral moments.}
+The covariant adjacency operator on $\ell^2(\Lambda)\otimes\mathbb C^N$ is
+$(A_U\psi)(x)=\sum_{\mu=\pm1}^{\pm d}U_\mu(x)\psi(x+e_\mu)$. It is Hermitian, and
+$\Tr A_U^k=\sum_{\text{closed walks }w,\ |w|=k}\Tr U(w)$. We define the \emph{spectral deficits}
+\begin{equation}\label{eq:dk}
+d_k(U):=\frac1N\bigl(\Tr A_{1}^k-\Re\Tr A_U^k\bigr)=\sum_{|w|=k}\cost(U(w))\ \ge 0 ,
+\end{equation}
+where $A_1$ is the free operator. In particular $d_{2k}=\sum_{x,y}\bigl(n_k(x,y)^2-\|(A_U^k)_{xy}\|^2\bigr)$, where
+$n_k(x,y)$ is the number of length-$k$ walks from $x$ to $y$ (because $\Tr A^{2k}=\|A^k\|_F^2$); the exact
+verifier computes $d_4,d_6$ this way, independently of any walk classification.
+
+\paragraph{The unit cube.}
+Vertices of $Q=\{0,1\}^3$ are labelled $4X+2Y+Z$; $U_{ij}$ is the link from $i$ to $j$ in the positive
+direction. $\Sf(Q)$ is the sum of the six face costs and $\Sh(Q)$ the sum of the four equator costs.
+Let $y_0,\dots,y_5$ be the holonomies of the six shortest paths $0137,0237,0267,0467,0457,0157$ from
+vertex $0$ to vertex $7$ (indices modulo $6$). Consecutive paths differ by one face and opposite paths by an
+equator; precisely (Lean \lean{ThreeCube.Cube.faces}, \lean{ThreeCube.Cube.equators})
+\begin{equation}\label{eq:hexgauge}
+\Sf=\sum_{i=0}^5\bigl(1-\ip{y_i}{y_{i+1}}\bigr),\qquad
+\Sh=\sum_{i=0}^{2}\bigl(1-\ip{y_i}{y_{i+3}}\bigr)+\bigl(1-\tfrac1N\Re\Tr W\bigr),\quad
+W=y_0y_1^{-1}y_2y_3^{-1}y_4y_5^{-1},
+\end{equation}
+where $W$ is (conjugate to) the holonomy of the equator $1\,3\,2\,6\,4\,5$ avoiding the poles $0,7$. These are
+identities of holonomies and hold for every group. For $i\in\{0,1,2\}$ let
+$N_i^2:=\cost(y_iy_{i+1}^{-1})+\cost(y_{i+3}y_{i+4}^{-1})$; this is the action of the pair of opposite faces
+orthogonal to the $i$-th axis ($N_0$: $X$-faces, $N_1$: $Y$-faces, $N_2$: $Z$-faces), and
+$N_0^2+N_1^2+N_2^2=\Sf$.
+
+%======================================================================
+\section{Theorem 1: walk decomposition and the equation-of-motion identity}
+%======================================================================
+For an oriented link $e=(x,\mu)$ let $p_{e,\alpha}$, $\alpha=(\nu,s)$ with $\nu\ne\mu$, $s=\pm1$, be the
+$2(d-1)$ plaquette holonomies starting with $e$: $p_{e,\alpha}=U(x\xrightarrow{\mu}\xrightarrow{s\nu}\xrightarrow{-\mu}\xrightarrow{-s\nu}x)$.
+Write $c_{e,\alpha}=\frac1N\Re\Tr p_{e,\alpha}$ and decompose the \emph{staple sum}
+$X_e:=\sum_\alpha p_{e,\alpha}$ orthogonally as
+\begin{equation}\label{eq:split}
+X_e=\Bigl(\sum_\alpha c_{e,\alpha}\Bigr)I+(D^*F)_e+H_e,\qquad
+(D^*F)_e:=\tfrac12(X_e-X_e^*),\quad H_e:=\tfrac12(X_e+X_e^*)-\Bigl(\sum_\alpha c_{e,\alpha}\Bigr)I .
+\end{equation}
+The three summands are pairwise orthogonal for $\ip\cdot\cdot$. For $\SU(2)$, $H_e=0$.
+
+\begin{remark}[Equation of motion]\label{rem:eom}
+For $\U(N)$ and $Z$ anti-Hermitian, $\frac{\mathrm d}{\mathrm dt}\big|_{0}S_W(U_e\mapsto e^{tZ}U_e)
+=-\sum_\alpha\frac1N\Re\Tr(Zp_{e,\alpha})=\ip{Z}{(D^*F)_e}$ up to sign. Hence $(D^*F)_e=0$ for all $e$ iff $U$
+is a critical point of the $\U(N)$ Wilson action (for $\SU(N)$ only the traceless part of $(D^*F)_e$ enters).
+This is the lattice Yang--Mills equation $D^*F=0$.
+\end{remark}
+
+\begin{theorem}[Walk decomposition and EoM deficit]\label{thm:walk}
+Let $d\ge2$, $L\ge7$, $N\ge1$, and $U$ any $\U(N)$ gauge field on $(\mathbb Z/L)^d$. Then
+\begin{align}
+d_4&=8\,\Splaq,\label{eq:d4}\\
+\frac{d_6-6(2d-1)\,d_4}{12}&=\Rrect+\Rchair+\Rhex,\label{eq:d6}\\
+\Rrect+\Rchair&=2d(d-1)^2|\Lambda|(1-m^2)-\frac12\sum_e\Bigl[\Bigl(\sum_\alpha(c_{e,\alpha}-m)\Bigr)^2
++\|(D^*F)_e\|^2+\|H_e\|^2\Bigr],\label{eq:eom}
+\end{align}
+the last sum running over the $d|\Lambda|$ positively oriented links. In particular
+$\Rrect+\Rchair\le 2d(d-1)^2|\Lambda|(1-m^2)$, with equality iff every edge star has scalar part
+$2(d-1)m$, $D^*F=0$ and $H=0$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (lifting).} A closed walk of length $k\le6$ on $(\mathbb Z/L)^d$ with $L\ge7$ lifts to a closed walk
+in $\mathbb Z^d$: a walk of length $\le 6$ cannot wind around a cycle of length $L\ge7$, and it stays in an
+$\ell^\infty$-ball of radius $3$, whose $7$ coordinate values per axis project injectively. So the census
+of closed walks and their shapes is that of $\mathbb Z^d$, and distinct geometric loops of the census remain
+distinct on the torus.
+
+\emph{Step 2 (reduction).} Cancelling backtracks $ss^{-1}$ and cyclically reducing a closed word does not change
+the conjugacy class of its holonomy (since $U^{-1}=U^*$). A cyclically reduced closed walk of length $4$ in
+$\mathbb Z^d$ is a plaquette boundary, and one of length $6$ is a simple cycle (a non-simple one would split into
+two reduced closed subwalks of lengths $\ge4$), hence a rectangle ($2$ axes), a chair, or a skew hexagon
+($3$ axes; the two cube vertices it misses are adjacent for a chair and antipodal for a hexagon).
+
+\emph{Step 3 (census).} Let $n_j(\mathcal C)$ be the number of closed walks from $0$ of the given length,
+of reduced class $\mathcal C$, using exactly a fixed set of $j$ axes. A walk of length $\le 6$ uses at most $3$
+axes, so the number in dimension $d$ is $\sum_{j\le3}\binom dj n_j(\mathcal C)$. Exhaustive enumeration in
+$d=1,2,3$ gives $n_\bullet(\text{plaq}, k{=}4)=(0,8,0)$ and, for $k=6$,
+$n_\bullet(\text{plaq})=(0,144,288)$, $n_\bullet(\text{rect})=(0,24,0)$,
+$n_\bullet(\text{chair})=(0,0,144)$, $n_\bullet(\text{hex})=(0,0,48)$. Hence the counts per origin are
+$8\binom d2$, $144\binom d2+288\binom d3=24d(d-1)(2d-1)$, $24\binom d2$, $144\binom d3$ and $48\binom d3$.
+By translation and axis-permutation symmetry each geometric instance is traversed by the same number of rooted
+oriented walks; dividing by the number of instances per site gives multiplicities $8$ (plaquettes, length $4$),
+$48(2d-1)$ (plaquettes, length $6$), and $12$ for rectangles, chairs and hexagons. Since a walk and its
+reduced loop have the same cost, \eqref{eq:d4} and $d_6=48(2d-1)\Splaq+12(\Rrect+\Rchair+\Rhex)$ follow, which is \eqref{eq:d6}.
+
+\emph{Step 4 (edge stars).} For unit vectors $p_1,\dots,p_k$ of a real inner-product space,
+$2\sum_{\alpha<\beta}(1-\ip{p_\alpha}{p_\beta})=k^2-\|\sum_\alpha p_\alpha\|^2$. Two plaquettes $p_{e,\alpha},p_{e,\beta}$ through
+$e$ glue along $e$ to a rectangle (same transverse axis, opposite sides) or a chair (different axes), and
+$p_{e,\alpha}p_{e,\beta}^{-1}$ is conjugate to the boundary holonomy, so $1-\ip{p_{e,\alpha}}{p_{e,\beta}}$ is its cost. Every
+rectangle and chair arises from exactly one edge and one pair, so with $k=2(d-1)$
+\[
+\Rrect+\Rchair=\sum_e\Bigl[2(d-1)^2-\tfrac12\|X_e\|^2\Bigr],\qquad
+\|X_e\|^2=\Bigl(\sum_\alpha c_{e,\alpha}\Bigr)^2+\|(D^*F)_e\|^2+\|H_e\|^2 .
+\]
+Write $\sum_\alpha c_{e,\alpha}=km+\delta_e$. Each plaquette has four edges, so
+$\sum_e\sum_\alpha c_{e,\alpha}=4\sum_pc_p=4|P|m=dk|\Lambda|m$, i.e.\ $\sum_e\delta_e=0$. Hence
+$\sum_e(\sum_\alpha c_{e,\alpha})^2=dk^2|\Lambda|m^2+\sum_e\delta_e^2$ and
+$\Rrect+\Rchair=\frac12dk^2|\Lambda|(1-m^2)-\frac12\sum_e[\delta_e^2+\|(D^*F)_e\|^2+\|H_e\|^2]$, which is \eqref{eq:eom}
+since $\frac12dk^2=2d(d-1)^2$.
+\end{proof}
+
+\begin{remark}[What is machine-checked]
+The census for $d=2,3,4$ (all six rows, including the class counts) is kernel-checked in
+\lean{M4SpectralShadows.lean} (\lean{M4.Walk.four2}--\lean{six4}, \lean{census_correct}, \lean{agreement},
+\lean{shape_polynomials}); the edge-star identity is \lean{RealLift.edge_star} / \lean{edge_star_finset} over any
+commutative ring (so for $\SU(2)$) and \lean{M4.edgeStar_global_identity} over $\mathbb Q$. The lifting and symmetry
+arguments, the general-$d$ inclusion--exclusion and the $\U(N)$ case are paper proofs; the exact verifier
+re-enumerates the census for $d\le5$ with an independent classifier and checks
+\eqref{eq:d4}--\eqref{eq:eom} on random exact $\SU(2)$, $\U(2)$, $\U(3)$ fields on $(\mathbb Z/7)^d$, $d=2,3$, and on a
+$(\mathbb Z/7)^4$ field with random $\SU(2)$ links on a $3^4$ sub-box.
+\end{remark}
+
+%======================================================================
+\section{Theorem 2: the sharp SU(2) three-cube inequality}
+%======================================================================
+\begin{theorem}[Sharp three-cube inequality]\label{thm:cube}
+For every assignment of $\SU(2)$ elements to the twelve links of a unit cube $Q$,
+\begin{equation}\label{eq:sharp}
+\Sh(Q)\ \le\ 2\Sf(Q)+2N_0N_1N_2\ \le\ 2\Sf(Q)+\frac{2}{3\sqrt3}\,\Sf(Q)^{3/2},
+\end{equation}
+equivalently $(\Sh-2\Sf)_+^2\le\frac4{27}\Sf^3$. Moreover $\Sh\le\frac83\Sf$ and $\Sh\le2\Sf+2$.
+For $u\in[0,1]$ put $r=\sqrt{(1-u)/12}$, $g=(2+u)\sqrt3\,r$, $k=u\sqrt{(2+u)/12}$, $l=\sqrt3k$, $t=ur$ and
+\[
+a=(g,2k,0,t),\quad b=(g,k,-l,-t),\quad c=(g,-k,-l,t),\quad (y_0,\dots,y_5)=(a,b,c,\bar a,\bar b,\bar c)
+\]
+(scalar-first quaternion coordinates), realised on the cube with identity links on the six edges at vertices
+$0$ and $7$. This is a continuous family of unit quaternions with $(\Sf,\Sh)=(3u^2,6u^2+2u^3)$, i.e.\
+equality in both inequalities of \eqref{eq:sharp} at every $s=\Sf=3u^2\in[0,3]$. At $u=0$ all links are the
+identity; at $u=1$, $(\Sf,\Sh)=(3,8)$, every face cost is $\frac12$ and all four equator holonomies equal the
+centre element $-1$. Consequently the constants $4$ in $R\le4N_0N_1N_2$ (Lemma~\ref{lem:key}) and
+$\frac2{3\sqrt3}$ in \eqref{eq:sharp} cannot be decreased.
+\end{theorem}
+
+The proof occupies the rest of this section. Write $(a,\dots,f)=(y_0,\dots,y_5)$, $[x,y]:=\ip xy=\Re(x\bar y)$,
+$|x|^2=[x,x]$.
+
+\paragraph{Step 1: a linear identity.}
+For any six vectors of a real inner-product space (Lean \lean{ThreeCube.p1_star}),
+\begin{equation}\label{eq:star}
+2\sum_{i=0}^5|y_i-y_{i+1}|^2-\sum_{i=0}^2|y_i-y_{i+3}|^2=|z|^2+Q,
+\end{equation}
+where $z=a-b+c-d+e-f$ and $Q$ is the sum of the three squared pairwise differences of $a+d$, $b+e$, $c+f$.
+With $R:=2-2\Re W-|z|^2$, \eqref{eq:cost}--\eqref{eq:hexgauge} turn \eqref{eq:star} into
+\begin{equation}\label{eq:P1}
+4\Sf-2\Sh=Q-R\qquad\text{(Lean \lean{Hex.p1})}.
+\end{equation}
+(An earlier draft displayed a decomposition that double-counted $|z|^2$; \eqref{eq:P1} is the Lean-verified form.)
+Since $Q\ge0$, it suffices to bound the \emph{non-abelian remainder} $R$.
+
+\paragraph{Step 2: cubic structure of $R$.}
+With $\mathrm{tri}(x,y,z)=x\bar yz$, one has $\mathrm{tri}(x,y,z)=x-y+z+(x-y)\bar y(z-y)$ for unit $y$, and
+$\Re W=[\mathrm{tri}(a,b,c),\mathrm{tri}(f,e,d)]$. Setting $D:=\mathrm{tri}(a,b,c)-\mathrm{tri}(f,e,d)-z$,
+\[
+R=2[z,D]+|D|^2,\qquad D=p\,\bar b\,t-w\,\bar e\,\ell,\quad p=a-b,\ t=c-b,\ w=e-f,\ \ell=e-d
+\]
+(Lean \lean{Hex.R_cubic}, \lean{Hex.D_factor}). Thus $R$ is cubic in the chords.
+
+\begin{lemma}[Key lemma, Lean \lean{Hex.key_lemma}]\label{lem:key}
+For all unit quaternions $a,\dots,f$: $R\le4N_0N_1N_2$.
+\end{lemma}
+
+\begin{proof}
+Define $v=c-d$, $m=a-f$, $A=v+m$, $B=v-m$,
+$E:=b\,\bar p\,w+t\,\bar\ell\,e$ (Lean \lean{Hex.E}, \lean{E_factor}),
+$S:=c\bar de-e+b\bar af-b$, and $\delta(h):=\frac12(|S|^2-|B|^2)$. Let $\sigma h=(c,d,e,f,a,b)$; $\sigma$ preserves
+$R$ and $N_0N_1N_2$ (\lean{Hex.R_rot}, \lean{product_rot}).
+
+\emph{Norm identities.} By multiplicativity of the quaternion norm and the cross-term identity
+$[p\bar bt,w\bar e\ell]=[b\bar pw,t\bar\ell e]$ (conjugation and cyclicity of $\Re$; \lean{cross}),
+\begin{equation}\label{eq:norms}
+|D|^2+|E|^2=(|p|^2+|\ell|^2)(|t|^2+|w|^2)=4N_0^2N_1^2,\qquad |A|^2+|B|^2=4N_2^2
+\end{equation}
+(\lean{Hex.DE_norm}, \lean{Hex.AB_norm}; we used $|x-y|^2=2\cost(x\bar y)$).
+
+\emph{Cyclic identities.} With $J:=\delta(\sigma h)+\delta(\sigma^2h)$,
+\begin{equation}\label{eq:cyclic}
+[D,A]=R+J,\qquad [E,S]=-J
+\end{equation}
+(\lean{Hex.D_dot}, \lean{Hex.E_dot}). Indeed, using $\delta(h)=\Re W-[c\bar de,b]-[b\bar af,e]+[b,e]+[v,m]$
+(\lean{delta_expand}), each of $[D,A]-R$ and $-[E,S]$ expands, by bilinearity, unit cancellations,
+conjugation and cyclicity only, to
+$2\Re W+[a,e]+[b,d]-2[b,e]+[b,f]+[c,e]-[a\bar bc,d+f]-[f\bar ed,a+c]$, and so does $J$.
+In particular $R=[D,A]+[E,S]$.
+
+\emph{Pair bound.} If $|T|^2\le|B|^2$ then, by Cauchy--Schwarz twice and \eqref{eq:norms},
+$[D,A]+[E,T]\le\sqrt{(|D|^2+|E|^2)(|A|^2+|T|^2)}\le\sqrt{4N_0^2N_1^2\cdot4N_2^2}=4N_0N_1N_2$ (\lean{pair_bound}).
+
+\emph{Sign split.} If $\delta(h)\le0$, take $T=S$: $R=[D,A]+[E,S]\le4N_0N_1N_2$ (\lean{good_delta}).
+If $\delta(\sigma h)\le0$ or $\delta(\sigma^2h)\le0$, apply this to the rotated tuple; $R$ and $N_0N_1N_2$ are
+unchanged. Otherwise $J>0$, so $R=[D,A]-J<[D,A]=[D,A]+[E,0]\le4N_0N_1N_2$ (take $T=0$). No division
+by a chord and no sign assumption on $R$ is needed.
+\end{proof}
+
+\paragraph{Step 3: AM--GM and the global bounds.}
+From \eqref{eq:P1} and Lemma~\ref{lem:key}, $2\Sh-4\Sf=R-Q\le4N_0N_1N_2$, the first inequality of
+\eqref{eq:sharp}. Since $N_0^2+N_1^2+N_2^2=\Sf$, AM--GM gives $N_0N_1N_2\le(\Sf/3)^{3/2}$, the second
+(\lean{Hex.product_amgm}, \lean{Cube.p2}, \lean{Cube.p2_polynomial}). If $\Sf\le3$ then
+$\frac2{3\sqrt3}\Sf^{1/2}\le\frac23$ and $\frac2{3\sqrt3}\Sf^{3/2}\le2$; if $\Sf\ge3$ use $\Sh\le8$
+(each cost is $\le2$). This gives $\Sh\le\frac83\Sf$ and $\Sh\le2\Sf+2$ (\lean{Cube.p2_global}).
+Equality in \eqref{eq:sharp} forces $Q=0$, $R=4N_0N_1N_2$ and $N_0=N_1=N_2$ (\lean{Hex.equality},
+\lean{Hex.equality_pairs}).
+
+\paragraph{Step 4: the saturating family.}
+One checks $g^2=1-\frac{u^2(3+u)}4$, $k^2=\frac{u^2(2+u)}{12}$, $l^2=3k^2$, $t^2=\frac{u^2(1-u)}{12}$ and
+$6klt=\frac{gu^3}2$ (\lean{Frame}); hence $a,b,c$ are unit quaternions, $\Re(a\bar bc)=g$ and
+$W=(a\bar bc)^2$, so $\Re W=2g^2-1$. All six face costs equal $\frac{u^2}2$ and all four equator costs equal
+$\frac{u^2(3+u)}2$ (\lean{Frame.uniform}), whence $(\Sf,\Sh)=(3u^2,6u^2+2u^3)$
+(\lean{p3}, \lean{Cube.p3}). Since $\frac2{3\sqrt3}(3u^2)^{3/2}=2u^3$, both inequalities of \eqref{eq:sharp} are
+equalities; continuity, the vacuum at $u=0$ and the endpoint at $u=1$ are \lean{p3_continuous},
+\lean{p3_zero}, \lean{p3_endpoint}, and every $s\in[0,3]$ is attained (\lean{Cube.p3_attains}).
+Optimality of the constants is \lean{key_optimal} and \lean{Cube.optimal}. At $u=1$: $g=t=0$,
+$a=\mathbf i$, $b=\frac12\mathbf i-\frac{\sqrt3}2\mathbf j$, $c=-\frac12\mathbf i-\frac{\sqrt3}2\mathbf j$ are pure
+imaginary, so $y_iy_{i+3}^{-1}=y_i^2=-1$ and $W=(a\bar bc)^2=-1$ (verified exactly).
+This proves Theorem~\ref{thm:cube}. \qed
+
+\begin{remark}[Linearisation]
+To quadratic order (abelian small-field limit) the same cube in the five-link spanning-tree gauge
+(\lean{ThreeCube.Five}) has quadratic actions $\Sf^{(2)},\Sh^{(2)}$ with the exact identity
+$2\Sf^{(2)}-\Sh^{(2)}=(a+c-x)^2+(b-d)^2+(a+c-x-b+d)^2\ge0$ (\lean{RealLift.cube_divergence},
+\lean{cube_bound}); Theorem~\ref{thm:cube} shows that the cubic correction $2N_0N_1N_2$ is exactly what the
+non-abelian structure adds.
+\end{remark}
+
+\paragraph{Beyond $\SU(2)$.}
+\begin{proposition}[Universal linear bound, paper proof]\label{prop:linear}
+For every $\U(N)$ unit cube, $3\Sh\le8\Sf$ and hence $\Sh\le\frac83\Sf$.
+\end{proposition}
+\begin{proof}
+Fix an antipodal pair of poles and let $y_0,\dots,y_5$ be the six shortest pole-to-pole path holonomies in
+cyclic order. By \eqref{eq:hexgauge}, \eqref{eq:cost} and \eqref{eq:star} (valid in the real inner-product space
+$(M_N(\mathbb C),\ip\cdot\cdot)$), the sum of the three \emph{straight} equator costs
+$\sum_{i<3}\frac12|y_i-y_{i+3}|^2$ is at most $\sum_i|y_i-y_{i+1}|^2=2\Sf$. Each of the four equators is straight
+for exactly three of the four pole pairs; summing gives $3\Sh\le8\Sf$.
+\end{proof}
+
+\begin{proposition}[Lower bound for $\SU(n)$, paper proof]\label{prop:sun}
+Let $C_n$ be the best constant in $\Sh\le2\Sf+C_n\Sf^{3/2}$ for $\SU(n)$ unit cubes with $\Sf$ small. Then
+$C_n\ge\sqrt{n/2}\,\cstar$, $\cstar=\frac2{3\sqrt3}$.
+\end{proposition}
+\begin{proof}
+Embed the family of Theorem~\ref{thm:cube} block-diagonally, $U\mapsto\mathrm{diag}(U,I_{n-2})$. All costs scale by
+$2/n$, so $\Sh^{(n)}-2\Sf^{(n)}=\frac2n\cdot2u^3$ and $\Sf^{(n)}=\frac{6u^2}n$, i.e.\
+$\Sh^{(n)}-2\Sf^{(n)}=\sqrt{n/2}\,\cstar\,(\Sf^{(n)})^{3/2}$ for all $u\in[0,1]$.
+\end{proof}
+
+\begin{conjecture}[Open; numerical observation only]\label{conj:su3}
+$C_3=\sqrt{3/2}\,\cstar=\frac{\sqrt2}3$, i.e.\ the embedded $\SU(2)$ family is extremal for $\SU(3)$ at small $\Sf$.
+\end{conjecture}
+This is \emph{not} proved. The only evidence is an exploratory floating-point local search (four random starts
+per target action, not part of the verification layers): at $\Sf\in\{0.2,0.5,1,2\}$ the largest excess found was
+$0.991$--$1.000$ times the embedded value, never above it. It is recorded in
+\path{logs/exploratory/m4_su3_curve.log}; see Section~\ref{sec:open}.
+
+%======================================================================
+\section{Theorem 3: the abelian monopole-threshold dichotomy}
+%======================================================================
+For $\U(1)$ let $\theta_F\in(-\pi,\pi]$ be the principal angle of the outward-oriented holonomy of face $F$,
+with opposite pairs $(a,b)$ ($X$-faces), $(c,d)$ ($Y$-faces), $(e,f)$ ($Z$-faces). The product of the six outward
+holonomies is $1$, so $\sum_F\theta_F=2\pi q$ with $q\in\mathbb Z$ the DeGrand--Toussaint monopole charge of the
+cube~\cite{DeGrandToussaint1980}. Each equator holonomy is the product of the three outward faces at a corner of
+face $a$ (or its inverse), hence
+\[
+\Sf=6-\sum_F\cos\theta_F,\qquad \Sh=4-\sum_{x\in\{c,d\},\,y\in\{e,f\}}\cos(\theta_a+\theta_x+\theta_y).
+\]
+This is exactly the model \lean{ThreeCube.Angles}; the verifier checks the correspondence on $200$ exact
+Gaussian-rational $\U(1)$ cubes.
+
+\begin{theorem}[$\U(1)$ dichotomy]\label{thm:u1}
+\begin{enumerate}
+\item If $q=0$ then $\Sh=4-4\cos\frac{\theta_a-\theta_b}2\cos\frac{\theta_c-\theta_d}2\cos\frac{\theta_e-\theta_f}2$
+  (\lean{Angles.equator_product}).
+\item If $\max_F|\theta_F|<\pi/3$ (equivalently $\max_F(1-\cos\theta_F)<\frac12$), then $q=0$ and $\Sh\le2\Sf$
+  (\lean{Angles.below_threshold}). If $\max_F|\theta_F|\le\pi/3$ and $q=0$, still $\Sh\le2\Sf$
+  (\lean{Angles.small_zero}); if $\max_F|\theta_F|\le\pi/3$ and $q\neq0$, then all $\theta_F=\pm\pi/3$ and
+  $(\Sf,\Sh)=(3,8)$, $\Sh-2\Sf=2$ (\lean{Angles.threshold_point}). Hence
+  $M(r):=\max\{\Sh-2\Sf:\max_F|\theta_F|\le r\}$ equals $0$ for $0\le r<\pi/3$ and jumps to $M(\pi/3)=2$.
+\item Zero charge alone is not sufficient: $\theta=(\frac{11\pi}{12},-\frac{7\pi}{12},-\frac{\pi}{12},-\frac{\pi}{12},-\frac{\pi}{12},-\frac{\pi}{12})$
+  has $q=0$, all $|\theta_F|<\pi$, and $\Sh-2\Sf=\sqrt6+4\sqrt2-8>0$
+  (\lean{Angles.example_gap}, \lean{Angles.counterexample}). It is realised by an explicit twelve-link $\U(1)$ cube.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Sum-to-product twice, using $\sum_F\theta_F=0$. (2) If all $|\theta_F|<\pi/3$ then $|2\pi q|<2\pi$, so $q=0$.
+With $q=0$ and $|\theta_F|\le\pi/3$ the three half-difference cosines $x,y,z$ lie in $[\frac12,1]$; writing
+$\cos\theta_a+\cos\theta_b=2\cos\frac{\theta_a+\theta_b}2\,x$, etc., the claim is
+$4-4xyz\le12-4(\alpha x+\beta y+\gamma z)$ with $\alpha,\beta,\gamma\le1$, which follows from
+$(1-x)(1-y)\ge0$ and $(1-z)(1-xy)\ge0$. If $q\ne0$ and $|\theta_F|\le\pi/3$, then $|\sum\theta_F|\le2\pi$ forces
+$\sum\theta_F=\pm2\pi$ and all $\theta_F=\pm\pi/3$; then $\Sf=6\cdot\frac12$ and every equator angle is $\pm\pi$.
+(3) $\cos\frac{11\pi}{12}=-\cos\frac\pi{12}$, $\cos\frac{7\pi}{12}=-\sin\frac\pi{12}$, all four equator angles are
+$\pm\frac{3\pi}4$ (cosine $-\frac{\sqrt2}2$), and $\cos\frac\pi{12}\pm\sin\frac\pi{12}$ are $\frac{\sqrt6}2,\frac{\sqrt2}2$;
+so $\Sh-2\Sf=\sqrt6+4\sqrt2-8$. Positivity: $(\sqrt6+4\sqrt2)^2=38+16\sqrt3>64$ since $16^2\cdot3=768>676=26^2$.
+\end{proof}
+
+\begin{remark}[Contrast with $\SU(2)$]
+Along the family of Theorem~\ref{thm:cube}, $\Sh-2\Sf=2u^3>0$ for every $u>0$: in $\SU(2)$ the quadratic bound
+$\Sh\le2\Sf$ fails smoothly, at order $\Sf^{3/2}$, all the way down to $\Sf\to0^+$. In $\U(1)$ there is a
+genuine small-field region where it holds, and the violation is either a monopole ($q\ne0$) or a large-angle
+effect. Note $\U(1)\subset\SU(2)$: the $\U(1)$ threshold point attains the $\SU(2)$ bound \eqref{eq:sharp} with
+equality ($\Sf=3$, $\Sh=8$).
+\end{remark}
+
+%======================================================================
+\section{Theorem 4: a 3D/4D spectral transition}
+%======================================================================
+\begin{definition}[Envelope defect]
+For a $\U(N)$ field on $(\mathbb Z/L)^d$ with mean plaquette cosine $m$ put
+\[
+E_d(m):=2d(d-1)^2|\Lambda|(1-m^2)+4\tbinom d3|\Lambda|(1-m^3),\qquad
+D_d(U):=E_d(m)-\bigl(\Rrect+\Rchair+\Rhex\bigr).
+\]
+For $L\ge7$, Theorem~\ref{thm:walk} gives the purely spectral form
+$m=1-\frac{d_4}{4d(d-1)|\Lambda|}$ and $D_d=E_d(m)-\frac{d_6-6(2d-1)d_4}{12}$, so $D_d\ge0$ is an
+inequality between the two spectral moments $d_4,d_6$.
+\end{definition}
+
+An abelian \emph{constant-flux} field has every plaquette in the plane $\mu\nu$ carrying the same $\U(1)$
+holonomy $e^{i\varphi_{\mu\nu}}$ (embedded in $\SU(2)$ as $\mathrm{diag}(e^{i\varphi},e^{-i\varphi})$ if desired);
+on the torus this requires $L\varphi_{\mu\nu}\in2\pi\mathbb Z$ and is realised by
+$U_\nu(x)=\exp(i\sum_{\mu<\nu}\varphi_{\mu\nu}x_\mu)$. Put $c_{\mu\nu}=\cos\varphi_{\mu\nu}$.
+
+\begin{theorem}[3D vs 4D]\label{thm:transition}
+\begin{enumerate}
+\item For every abelian constant-flux field, $(D^*F)_e=0$, $H_e=0$, and
+\[
+\frac{D_d}{|\Lambda|}=\frac12\sum_\mu\Bigl(2\sum_{\nu\neq\mu}c_{\mu\nu}-2(d-1)m\Bigr)^2
++4\sum_{a<b<c}\bigl(c_{ab}c_{ac}c_{bc}-m^3\bigr).
+\]
+\item ($d=3$) $D_3/|\Lambda|=\frac23\sum_{i<j}(c_i-c_j)^2+4(c_1c_2c_3-m^3)
+=\frac1{27}\bigl[(4(u+v)+w)(u+v-2w)^2+27w(u-v)^2\bigr]\ge0$ with $u,v,w=1-c_i\ge0$
+(\lean{RealLift.D3_certificate}, \lean{D3_nonneg}; only $c_i\le1$ is used).
+\item ($d=4$) On the Hodge-dual subspace $c_{01}=c_{23}=m+\alpha$, $c_{02}=c_{13}=m+\beta$, $c_{03}=c_{12}=m+\gamma$,
+$\alpha+\beta+\gamma=0$, the scalar defects vanish identically and
+$D_4/|\Lambda|=16\bigl(-\frac m2(\alpha^2+\beta^2+\gamma^2)+\alpha\beta\gamma\bigr)$ (\lean{M4.self_dual}).
+At the constant $\mathbb Z_2$ flux through the complementary planes $01$ and $23$,
+$(c_{01},c_{02},c_{03},c_{12},c_{13},c_{23})=(-1,1,1,1,1,-1)$, $m=\frac13$ and
+$D_4/|\Lambda|=-\frac{448}{27}<0$ (\lean{M4.constant_Z2_flux_D4_neg}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) In the edge star of $e=(x,\mu)$ the two plaquettes of plane $\mu\nu$ have holonomies $e^{\pm i\varphi_{\mu\nu}}$, so
+the anti-Hermitian parts cancel and $\sum_\alpha c_{e,\alpha}=2\sum_{\nu\ne\mu}c_{\mu\nu}$; $H_e=0$ for $N=1$. The four
+equators of a cube in axes $a<b<c$ carry angles $\pm\varphi_{ab}\pm\varphi_{ac}\pm\varphi_{bc}$ with the four sign
+classes, and $\sum\cos=4c_{ab}c_{ac}c_{bc}$. Insert into \eqref{eq:eom}; the constants $4\binom d3$ cancel.
+(2)--(3) are polynomial identities (checked symbolically by the verifier and in Lean) and evaluation.
+\end{proof}
+
+The configuration in (3) is a constant centre ('t Hooft) flux; it is \emph{not} an instanton (it is not
+localised and no topological charge is involved). It is realised on $(\mathbb Z/8)^4$ by
+$U_1(x)=(-1)^{x_0}$, $U_3(x)=(-1)^{x_2}$, other links $1$; the verifier evaluates $d_4,d_6$ by the spectral
+formula of Section~\ref{sec:setting} on this $L=8$ lattice and recovers $D_4/|\Lambda|=-448/27$ from
+$(d_4,d_6)$ alone. Thus the envelope inequality $D_d\ge0$, valid for all three-dimensional constant-flux
+fields, fails in four dimensions already for constant abelian flux, with both defect terms of \eqref{eq:eom}
+equal to zero. Whether $D_3\ge0$ holds for \emph{all} three-dimensional fields is open.
+
+%======================================================================
+\section{Theorem 5: block decimation and critical monotonicity}
+%======================================================================
+\paragraph{The block map.}
+For $L=2M$, $M\ge1$, and a shift $\sigma\in\{0,1\}^d$, the decimation $B_\sigma$ maps a field on
+$(\mathbb Z/2M)^d$ to the field on $(\mathbb Z/M)^d$ with
+$(B_\sigma U)_\mu(x)=U_\mu(2x+\sigma)\,U_\mu(2x+\sigma+e_\mu)$; $B:=B_0$. The coarse plaquette of $B_\sigma U$ at
+$(x,\mu\nu)$ is the fine $2\times2$ Wilson loop based at $2x+\sigma$.
+
+\paragraph{Local variables.}
+In a $2\times2$ block with vertices $(i,j)\in\{0,1,2\}^2$ (axes $\mu,\nu$), take the spanning tree consisting of
+all $\nu$-edges and the bottom $\mu$-edges. For each remaining $\mu$-edge let $a,b,c,d$ be the holonomies of
+the loops ``tree path from $(0,0)$, the edge $(0,1)\to(1,1)$, $(1,1)\to(2,1)$, $(0,2)\to(1,2)$,
+$(1,2)\to(2,2)$ respectively, tree path back''. Then (up to conjugation and inversion, which do not change costs)
+the four fine plaquettes are $a,b,ac^{-1},bd^{-1}$, the four $2\times1$ rectangles are $ab,\ ab(cd)^{-1},\ c,\ d$,
+and the coarse loop is $cd$. These are identities in the free group on the links, so they also hold on small tori
+where block vertices are identified (lift to $\mathbb Z^2$). Put
+\begin{gather*}
+S_1=\cost a+\cost b+\cost(ac^{-1})+\cost(bd^{-1}),\qquad S_c=\cost(cd),\\
+S_2=\cost(ab)+\cost(ab(cd)^{-1})+\cost c+\cost d .
+\end{gather*}
+
+\begin{lemma}[Hilbert--Schmidt identities]\label{lem:block}
+For all $a,b,c,d,X,Y\in\U(N)$,
+\begin{align}
+S_2-S_c&=\tfrac14\bigl(\|2ab-cd-I\|^2+\|2c-cd-I\|^2\bigr),\label{eq:S2}\\
+4S_1-S_c&=\tfrac12\|2c-cd-I\|^2+\|2a-c-I\|^2+\|2b-d-I\|^2,\label{eq:S1}\\
+2\cost X+2\cost Y-\cost(XY)&=\tfrac12\|XY-2X+I\|^2.\label{eq:rect}
+\end{align}
+\end{lemma}
+\begin{proof}
+Expand with $\|U\|=1$ and bi-invariance: $\ip{c}{cd}=\ip{I}{d}$, $\ip{ab}{cd}=\ip{ab(cd)^{-1}}{I}$,
+$\ip{a}{c}=\ip{ac^{-1}}{I}$, $\ip{XY}{X}=\ip{Y}{I}$. For example
+$\|2c-cd-I\|^2=6-4\ip{I}{d}-4\ip{I}{c}+2\ip{I}{cd}$ and $\|2a-c-I\|^2=6-4\ip ac-4\ip aI+2\ip cI$; both sides of
+\eqref{eq:S1} equal $15-4\ip ac-4\ip bd-4\ip aI-4\ip bI+\ip{cd}{I}$. The others are identical in nature.
+\end{proof}
+For $\SU(2)$, \eqref{eq:S2} is \lean{RealLift.twoLine_block_identity} (over any commutative ring) and
+\lean{M4.twoLine_block_identity} (over $\mathbb Q$). Equation \eqref{eq:S1}, \eqref{eq:rect} and the $\U(N)$ case are
+paper proofs, checked exactly by the verifier on random $\SU(2)$, $\U(2)$, $\U(3)$ elements.
+
+\begin{theorem}[Block decimation]\label{thm:block}
+Let $d\ge2$, $L=2M$, $M\ge1$, and $U$ any $\U(N)$ field on $(\mathbb Z/L)^d$.
+\begin{enumerate}
+\item (Deterministic.) $\displaystyle 2^{-d}\sum_{\sigma\in\{0,1\}^d}S_W(B_\sigma U)\ \le\ 2^{1-d}\,\Rrect(U)\ \le\ 2^{4-d}\,S_W(U).$
+\item (Expectation.) For every probability measure $\mu$ on fields invariant under the lattice translations,
+$\mathbb E_\mu[S_W(BU)]\le2^{1-d}\mathbb E_\mu[\Rrect]\le2^{4-d}\mathbb E_\mu[S_W]$.
+\item (Critical dimension $d=4$.) If $L=2^kM$, $k\ge1$, then
+\[
+\mathbb E_\mu\bigl[S_W(B^kU)\bigr]\le\mathbb E_\mu\bigl[S_W(B^{k-1}U)\bigr]\le\cdots\le
+\mathbb E_\mu\bigl[S_W(BU)\bigr]\le\tfrac18\,\mathbb E_\mu[\Rrect(U)]\le\mathbb E_\mu[S_W(U)].
+\]
+In particular this holds for the finite-volume Wilson--Gibbs measure
+$\mathrm d\mu_\beta\propto e^{-\beta S_W(U)}\prod\mathrm dU$ on $(\mathbb Z/L)^4$ for all $\beta$ and all
+such~$L$. In general $d$, $\mathbb E_\mu[S_W(B^kU)]\le2^{k(4-d)}\mathbb E_\mu[S_W(U)]$.
+\item (Optimality.) In $d=4$ the constant $1$ in $\mathbb E_\mu[S_W(BU)]\le\mathbb E_\mu[S_W(U)]$ is optimal: for
+constant abelian flux $\varphi$ in one plane, averaged over translates, the ratio is
+$\frac{1-\cos4\varphi}{16(1-\cos\varphi)}=\frac{c^2(1+c)}2\to1$ as $c=\cos\varphi\to1$ (e.g.\ $\varphi=2\pi/L$, $L\to\infty$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By \eqref{eq:S2}, each coarse plaquette cost is at most the sum of the costs of the four fine $2\times1$
+rectangles inside its block. A fine rectangle with long axis $\mu$, short axis $\nu$, at $y$, is one of these four for
+the shift $\sigma$ iff $\sigma_\rho\equiv y_\rho$ for the $d-2$ transverse axes $\rho$ and $\sigma_\mu\equiv y_\mu$ ($\sigma_\nu$ is
+free: the rectangle is the bottom or the top half), and then for exactly one block. So it is used by exactly $2$ of
+the $2^d$ shifts, and $\sum_\sigma S_W(B_\sigma U)\le2\Rrect$. By \eqref{eq:rect} each rectangle cost is at most twice the
+sum of its two plaquette costs, and each plaquette lies in exactly $4$ rectangles, so $\Rrect\le8S_W$.
+(Alternatively \eqref{eq:S1} with the count ``each plaquette lies in a block for $4$ shifts'' gives
+$\sum_\sigma S_W(B_\sigma U)\le16S_W$ directly.)
+(2) $B_\sigma=B\circ\tau_\sigma$ with $\tau_\sigma$ the translation by $\sigma$, so $\mathbb E_\mu[S_W(B_\sigma U)]=\mathbb E_\mu[S_W(BU)]$ for each
+$\sigma$; average (1) over $\sigma$ and take expectations ($S_W$, $\Rrect$ are bounded and continuous).
+(3) Coarse translations satisfy $\tau'_{e_\mu}\circ B=B\circ\tau_{2e_\mu}$, so the push-forward $B_*\mu$ is again
+translation invariant; apply (2) to $B^{j}_*\mu$ for $j=k-1,\dots,0$. The Wilson--Gibbs measure is translation
+invariant because $S_W$ and Haar measure are. (4) In plane $01$ with $U_1(x)=e^{i\varphi x_0}$ ($L\varphi\in2\pi\mathbb Z$)
+every fine $01$-plaquette has cost $1-c$ and every coarse one $1-\cos4\varphi=8c^2(1-c^2)$, while coarse plaquettes
+are $2^{-4}$ times as many; $1-T_4(c)=16(1-c)\cdot\frac{c^2(1+c)}2$ is a polynomial identity.
+\end{proof}
+
+\begin{remark}[What Theorem~\ref{thm:block} is and is not]
+The statement concerns the \emph{expected Wilson action of decimated configurations}. It is not a statement about
+the effective (renormalised) coarse measure, which is not of Wilson form, and it gives no control of the effective
+coupling. The factor $2^{4-d}$ is the classical scaling dimension of $\int\mathrm{tr}F^2$; the content of the theorem is
+that this naive count becomes an exact non-perturbative inequality, with no small-field assumption, for every
+translation-invariant measure. The sum-of-squares structure \eqref{eq:S2}--\eqref{eq:rect} is elementary; we do not claim
+depth beyond exactness and generality.
+\end{remark}
+
+\begin{corollary}[Spectral small-field witness]\label{cor:witness}
+Let $L\ge7$ and $U$ any $\U(N)$ field. Then $\max_p(1-c_p)\le d_4/8$, so Ba{\l}aban's small-field condition
+$\max_p(1-c_p)\le\varepsilon$ holds whenever $d_4\le8\varepsilon$. Moreover, with $m=1-\frac{d_4}{4d(d-1)|\Lambda|}$,
+\[
+0\ \le\ \frac{d_6-6(2d-1)d_4}{12}\ \le\ 2d(d-1)^2|\Lambda|(1-m^2)+\tfrac23(d-2)\,d_4 ;
+\]
+in $d=4$: $0\le\frac{d_6-42d_4}{12}\le72|\Lambda|(1-m^2)+\frac43d_4$, and every rectangle, chair and hexagon cost is
+bounded by $\frac{d_6-42d_4}{12}$.
+\end{corollary}
+\begin{proof}
+All terms of $d_4=8\Splaq$ are non-negative. For the upper bound combine \eqref{eq:d6}, \eqref{eq:eom} and
+$\Rhex=\sum_Q\Sh(Q)\le\frac83\sum_Q\Sf(Q)=\frac{16}3(d-2)\Splaq$ (Proposition~\ref{prop:linear}; each plaquette is a
+face of $2(d-2)$ unit cubes, and each hexagon lies in exactly one cube).
+\end{proof}
+This corollary is elementary; it records that the two lowest spectral moments of $A_U$ control the full
+small-field/large-field dichotomy at the scale of one lattice spacing. It does not identify large fields beyond this.
+
+%======================================================================
+\section{Verification layers}\label{sec:verification}
+%======================================================================
+\paragraph{Layer 1: Lean 4.} Lean~4.36.0 with Mathlib v4.36.0 (commit \texttt{fc4f59e5}).
+(i) \path{lean/m4-3cube-lean} (project \lean{ThreeCube}, 10 modules): \texttt{lake build} succeeds; all
+$110$ named theorems print the axioms \lean{[propext, Classical.choice, Quot.sound]}.
+(ii) \path{lean/m4-reallift/RealLift.lean}: compiles verbatim on its original toolchain (Lean v4.29.0-rc6 with
+its Mathlib), and on Lean~4.36.0 after replacing the deprecated import \lean{Mathlib.Data.Real.Basic} by
+\lean{Mathlib.Basic.Real.Basic} (one-line port \path{RealLift_v436.lean}); $16$ theorems, axioms within
+\lean{[propext, Classical.choice, Quot.sound]}.
+(iii) \path{lean/m4-lean-cert/M4SpectralShadows.lean} (imports only \lean{Init}): compiles on 4.36.0; all printed
+theorems use at most \lean{[propext, Classical.choice, Quot.sound]}; walk theorems use only kernel reduction
+(\lean{decide +kernel}). No \lean{sorry}, \lean{admit}, \lean{native_decide} or custom axiom occurs in any file.
+
+\paragraph{Layer 2: zero-float exact verifier.} \path{src/verify_zero_float.py} with
+\path{src/exact_core.py}: integers, \texttt{fractions.Fraction}, Gaussian-integer matrices with explicit
+denominators, a formal multiquadratic field (for $\sqrt3,\sqrt{1-u},\sqrt{2+u}$ and $\sqrt2,\sqrt3$), symbolic
+polynomials, and \texttt{mpmath.iv} at 55 digits for sign certificates. An AST audit certifies
+(\texttt{float()} calls, float/complex literals, \texttt{numpy}/\texttt{math}/\texttt{scipy} imports) $=(0,0,0)$.
+Symbolic polynomial checks are proofs; checks on random exact group elements and lattice fields are exact
+evidence for statements proved here or in Lean.
+
+\paragraph{Layer 3: tests.} \path{tests/test_zero_float.py}, run with \texttt{pytest -W error}.
+
+\paragraph{Layer 4: this manuscript.}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\caption{Theorem-to-artifact map. ``Paper'' means proved in this text only; ``Py'' means exact checks in the verifier.}\label{tab:lean}\\
+\toprule
+Statement & Lean theorem(s) & Other layers\\
+\midrule\endfirsthead
+\toprule
+Statement & Lean theorem(s) & Other layers\\
+\midrule\endhead
+\bottomrule\endfoot
+Thm~\ref{thm:walk}, census $d\le4$ & \lean{M4.Walk.four2}, \lean{four3}, \lean{four4}, \lean{six2}, \lean{six3}, \lean{six4}, \lean{census_correct}, \lean{agreement}, \lean{shape_polynomials}, \lean{totals} & Py: census $d\le5$, inclusion--exclusion\\
+Thm~\ref{thm:walk}, general $d$, $\U(N)$ & --- & Paper; Py: $L=7$ lattices\\
+Thm~\ref{thm:walk}, edge star & \lean{RealLift.edge_star}, \lean{edge_star_finset}, \lean{M4.edge_star}, \lean{M4.edgeStar_global_identity} & Py: \eqref{eq:eom} on lattices\\
+Thm~\ref{thm:cube}, reduction & \lean{ThreeCube.Cube.faces}, \lean{Cube.equators}, \lean{Five.faces}, \lean{Five.equators} & Py\\
+\eqref{eq:star}, \eqref{eq:P1} & \lean{ThreeCube.p1_star}, \lean{Hex.p1}, \lean{Cube.p1} & Py (symbolic \eqref{eq:star})\\
+Lemma~\ref{lem:key} & \lean{Hex.R_cubic}, \lean{D_factor}, \lean{E_factor}, \lean{cross}, \lean{composition}, \lean{DE_norm}, \lean{AB_norm}, \lean{delta_expand}, \lean{D_dot}, \lean{E_dot}, \lean{split_R}, \lean{pair_bound}, \lean{good_delta}, \lean{key_lemma} & Py\\
+\eqref{eq:sharp}, global bounds & \lean{Hex.product_amgm}, \lean{Hex.p2_sharp}, \lean{Cube.p2}, \lean{Cube.p2_polynomial}, \lean{Cube.p2_global} & Py\\
+Family, equality, optimality & \lean{Frame.uniform}, \lean{Frame.actions}, \lean{p3}, \lean{p3_attains}, \lean{p3_continuous}, \lean{p3_zero}, \lean{p3_endpoint}, \lean{p3_saturates}, \lean{Hex.equality}, \lean{Hex.equality_pairs}, \lean{key_optimal}, \lean{Cube.optimal}, \lean{Cube.p3}, \lean{Cube.p3_attains} & Py: exact in $\mathbb Q[\sqrt3,\sqrt{1-u},\sqrt{2+u}]$\\
+Linearisation & \lean{RealLift.cube_divergence}, \lean{cube_bound}, \lean{M4.cube_divergence} & ---\\
+Prop.~\ref{prop:linear}, \ref{prop:sun} & --- (SU(2) case: \lean{Cube.p2_global}) & Paper; Py\\
+Conj.~\ref{conj:su3} & --- & open\\
+Thm~\ref{thm:u1} & \lean{Angles.equator_product}, \lean{small_zero}, \lean{below_threshold}, \lean{threshold_point}, \lean{example_gap}, \lean{counterexample} & Py: $\mathbb Q[\sqrt2,\sqrt3]$, iv\\
+Thm~\ref{thm:transition} & \lean{RealLift.D3_certificate}, \lean{D3_nonneg}, \lean{M4.D3_certificate}, \lean{M4.self_dual}, \lean{M4.constant_Z2_flux_D4_neg} & Paper (part 1); Py: lattices\\
+Lemma~\ref{lem:block} & \lean{RealLift.twoLine_block_identity}, \lean{twoLine_block_bound}, \lean{M4.twoLine_block_identity} (\eqref{eq:S2}, SU(2)) & Paper; Py\\
+Thm~\ref{thm:block}, Cor.~\ref{cor:witness} & --- & Paper; Py\\
+\end{longtable}}
+
+%======================================================================
+\section{Honest scope and limitations}\label{sec:scope}
+%======================================================================
+\begin{itemize}
+\item All results are \emph{deterministic} inequalities for individual gauge fields, or \emph{expectation} inequalities
+for translation-invariant measures, on \emph{finite periodic} lattices. Nothing is uniform in a continuum limit.
+\item This paper does \textbf{not} construct a four-dimensional continuum Yang--Mills theory, does \textbf{not} prove a mass gap
+(the Clay Millennium problem is untouched), and does \textbf{not} prove or verify the Osterwalder--Schrader axioms.
+\item Theorem~\ref{thm:block} controls the expected Wilson action of decimated configurations, not the renormalisation-group flow of
+the measure or of an effective coupling; it is not a Ba{\l}aban-type RG step.
+\item Theorem~\ref{thm:cube} is sharp for $\SU(2)$ only; for $\SU(n)$, $n\ge3$, only the lower bound of Proposition~\ref{prop:sun}
+is proved and Conjecture~\ref{conj:su3} is open.
+\item $D_3\ge0$ is proved only for abelian constant-flux fields; the $4$D violation is a single explicit configuration.
+\item Lean coverage: Lean proves the $\SU(2)$ statements (unit quaternions), the $\U(1)$ angle model, the $d=2,3,4$ walk census
+and the polynomial certificates. The lattice-geometric bookkeeping (lifting, symmetry, shift counting, translation
+invariance), the $\U(N)$ versions and Theorem~\ref{thm:block} are paper proofs with exact computational checks, not formal proofs.
+\item The legacy Lean identifiers are descriptive only: \lean{twoLine_block_identity} is a local four-link identity, and
+\lean{constant_Z2_flux_D4_neg} is a polynomial evaluation.
+\end{itemize}
+
+%======================================================================
+\section{Open problems}\label{sec:open}
+%======================================================================
+\begin{enumerate}
+\item Determine $C_n$ for $\SU(n)$, $n\ge3$ (Conjecture~\ref{conj:su3}); the exploratory search is weak evidence only.
+\item Does $D_3(U)\ge0$ hold for all three-dimensional $\SU(2)$ fields? Characterise the $4$D configurations with $D_4<0$.
+\item Find a decimation (e.g.\ gauge-covariant averaging) for which an inequality of Theorem~\ref{thm:block} type holds for the
+effective action rather than for the action of decimated configurations.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{Wilson1974} K.~G.~Wilson, \emph{Confinement of quarks}, Phys.\ Rev.\ D \textbf{10} (1974), 2445--2459.
+\bibitem{DeGrandToussaint1980} T.~A.~DeGrand and D.~Toussaint, \emph{Topological excitations and Monte Carlo simulation of Abelian gauge
+theory}, Phys.\ Rev.\ D \textbf{22} (1980), 2478--2489.
+\bibitem{Luscher1982} M.~L\"uscher, \emph{Topology of lattice gauge fields}, Commun.\ Math.\ Phys.\ \textbf{85} (1982), 39--48.
+\bibitem{Balaban1985a} T.~Ba{\l}aban, \emph{Propagators and renormalization transformations for lattice gauge theories.\ I},
+Commun.\ Math.\ Phys.\ \textbf{95} (1984), 17--40; \emph{II}, \textbf{96} (1984), 223--250;
+\emph{Averaging operations for lattice gauge theories}, \textbf{98} (1985), 17--51.
+\bibitem{Balaban1985b} T.~Ba{\l}aban, \emph{Ultraviolet stability of three-dimensional lattice pure gauge field theories},
+Commun.\ Math.\ Phys.\ \textbf{102} (1985), 255--275; \emph{Renormalization group approach to lattice gauge field theories.\ I},
+\textbf{109} (1987), 249--301.
+\bibitem{Balaban1989} T.~Ba{\l}aban, \emph{Large field renormalization.\ I.\ The basic step of the $\mathbf R$ operation}, Commun.\ Math.\ Phys.\
+\textbf{122} (1989), 175--202; \emph{II}, \textbf{122} (1989), 355--392.
+\bibitem{OsterwalderSeiler1978} K.~Osterwalder and E.~Seiler, \emph{Gauge field theories on a lattice}, Ann.\ Physics
+\textbf{110} (1978), 440--471.
+\bibitem{EnARR2026} L.~Eriksson, \emph{An exponent-sharp nonlinear spectral obstruction for periodic $\SU(2)$ connection
+Laplacians on $(\mathbb Z/L)^2$: exact deficit identity, constant $C_D=32$, and checkerboard lower bound $1/8$},
+AIRR preprint ARR-2026-2JA945AMT78HD800 (2026).
+\end{thebibliography}
+\end{document}
